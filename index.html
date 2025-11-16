@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Decifra o Tom - Modo Normal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: #1f2933;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .page { width: 100%; max-width: 360px; }
+
+    .card {
+      background: #151618;
+      border-radius: 24px;
+      padding: 24px 20px 28px;
+      color: #f9fafb;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .title {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+
+    .stats-card {
+      background: #111214;
+      border-radius: 999px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .stat { text-align: center; flex: 1; }
+    .stat-label { font-size: 11px; color: #9ca3af; margin-bottom: 2px; }
+    .stat-value { font-size: 16px; font-weight: 600; color: #f9fafb; }
+
+    #message {
+      text-align: center;
+      font-size: 13px;
+      color: #e5e7eb;
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    .board-wrapper {
+      margin: 0 auto 22px;
+      width: 260px;
+      height: 260px;
+      background: #111214;
+      border-radius: 32px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .board-ring {
+      position: relative;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 4px;
+      background: #151618;
+    }
+
+    .btn {
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+      touch-action: manipulation;
+    }
+
+    .green  { background: #22c55e; color: #22c55e; }
+    .red    { background: #ef4444; color: #ef4444; }
+    .yellow { background: #eab308; color: #eab308; }
+    .blue   { background: #3b82f6; color: #3b82f6; }
+
+    @keyframes pulseGlow {
+      0%   { box-shadow: 0 0 22px currentColor; transform: scale(1.06); }
+      50%  { box-shadow: 0 0 55px currentColor; transform: scale(1.15); }
+      100% { box-shadow: 0 0 22px currentColor; transform: scale(1.06); }
+    }
+
+    .active {
+      filter: brightness(2.6) saturate(1.4);
+      animation: pulseGlow 0.35s ease-out;
+    }
+
+    .center-hole {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 40%;
+      height: 40%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #151618;
+      box-shadow: 0 0 18px rgba(0, 0, 0, 0.8);
+    }
+
+    .start-wrapper { display: flex; justify-content: center; }
+
+    #startBtn {
+      background: #f97316;
+      border: none;
+      color: #f9fafb;
+      padding: 10px 40px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(249,115,22,0.55);
+      transition: background 0.15s, transform 0.08s, box-shadow 0.15s;
+    }
+
+    #startBtn:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: 0 8px 18px rgba(249,115,22,0.5);
+    }
+
+    #startBtn:disabled {
+      background: #6b7280;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .shake { animation: shake 0.4s; }
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+      100% { transform: translateX(0); }
+    }
+
+    .flash-error { animation: flashError 0.4s 3; }
+    @keyframes flashError {
+      0%,100% { background-color: #151618; }
+      50% { background-color: #361111; }
+    }
+
+    /* ===== MENU DE MODOS ===== */
+    .menu-btn {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      cursor: pointer;
+      z-index: 20;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(59,130,246,0.35);
+      transition: 0.15s;
+    }
+
+    .menu-btn:active { transform: scale(0.96); }
+
+    .menu-container {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      opacity: 1;
+      transition: opacity 0.2s ease-out;
+    }
+
+    .menu-container.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-card {
+      background: #151618;
+      padding: 28px 26px;
+      border-radius: 22px;
+      width: 86%;
+      max-width: 300px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+      text-align: center;
+      animation: pop 0.25s ease-out;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .menu-title {
+      font-size: 20px;
+      margin-bottom: 18px;
+      color: #f9fafb;
+    }
+
+    .menu-item {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      border-radius: 14px;
+      border: none;
+      background: #3b82f6;
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(59,130,246,0.35);
+      transition: 0.15s;
+    }
+
+    .menu-item:hover { background: #2563eb; }
+    .menu-item:active { transform: scale(0.96); }
+
+    /* ===== TELINHA DE DIFICULDADE ===== */
+    .difficulty-subtitle {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: -8px;
+      margin-bottom: 10px;
+    }
+
+    .diff-choice.easy {
+      background: #22c55e;
+      box-shadow: 0 10px 20px rgba(34,197,94,0.35);
+    }
+    .diff-choice.easy:hover { background: #16a34a; }
+
+    .diff-choice.medium {
+      background: #f97316;
+      box-shadow: 0 10px 20px rgba(249,115,22,0.4);
+    }
+    .diff-choice.medium:hover { background: #ea580c; }
+
+    .diff-choice.hard {
+      background: #ef4444;
+      box-shadow: 0 10px 20px rgba(239,68,68,0.4);
+    }
+    .diff-choice.hard:hover { background: #dc2626; }
+
+    .cancel-btn {
+      background: #6b7280 !important;
+      box-shadow: 0 8px 18px rgba(107,114,128,0.4) !important;
+    }
+    .cancel-btn:hover { background: #4b5563 !important; }
+    .cancel-btn:active { transform: scale(0.95); }
+  </style>
+</head>
+
+<body>
+  <!-- MENU DE MODOS -->
+  <div id="menu-container" class="menu-container hidden">
+    <div class="menu-card">
+      <h2 class="menu-title">Modos</h2>
+
+      <button class="menu-item" onclick="window.location.href='index.html'">
+        Modo Normal
+      </button>
+      <button class="menu-item" onclick="window.location.href='reverso.html'">
+        Modo Reverso
+      </button>
+      <button class="menu-item" onclick="window.location.href='turbo.html'">
+        Modo Turbo
+      </button>
+      <button class="menu-item" onclick="window.location.href='caos.html'">
+        Modo Caos
+      </button>
+    </div>
+  </div>
+
+  <!-- BOTÃO DO MENU -->
+  <button id="menuBtn" class="menu-btn">☰ Modos</button>
+
+  <!-- TELINHA DE DIFICULDADE -->
+  <div id="difficulty-overlay" class="menu-container hidden">
+    <div class="menu-card">
+      <h2 class="menu-title">Dificuldade</h2>
+      <p class="difficulty-subtitle">
+        Escolha a velocidade das sequências.
+      </p>
+
+      <button class="menu-item diff-choice easy" data-speed="800">
+        Fácil · Mais lento
+      </button>
+      <button class="menu-item diff-choice medium" data-speed="600">
+        Médio · Padrão
+      </button>
+      <button class="menu-item diff-choice hard" data-speed="380">
+        Difícil · Mais rápido
+      </button>
+
+      <button class="menu-item cancel-btn" id="cancelDifficulty">
+        Cancelar
+      </button>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="card" id="container">
+      <div class="title">Decifra o Tom</div>
+      <div class="subtitle">Modo Normal · Repita a sequência de cores</div>
+
+      <div class="stats-card">
+        <div class="stat">
+          <div class="stat-label">Rodada</div>
+          <div class="stat-value" id="roundValue">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Pontuação</div>
+          <div class="stat-value" id="scoreValue">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Recorde</div>
+          <div class="stat-value" id="bestValue">0</div>
+        </div>
+      </div>
+
+      <div id="message">Toque em “Começar”</div>
+
+      <div class="board-wrapper">
+        <div class="board-ring" id="game">
+          <div class="btn green" data-color="0"></div>
+          <div class="btn red" data-color="1"></div>
+          <div class="btn yellow" data-color="2"></div>
+          <div class="btn blue" data-color="3"></div>
+          <div class="center-hole"></div>
+        </div>
+      </div>
+
+      <div class="start-wrapper">
+        <button id="startBtn">Começar</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- Estado básico ----------
+  const buttons = document.querySelectorAll(".btn");
+  const roundValueEl = document.getElementById("roundValue");
+  const scoreValueEl = document.getElementById("scoreValue");
+  const bestValueEl = document.getElementById("bestValue");
+  const messageText = document.getElementById("message");
+  const startBtn = document.getElementById("startBtn");
+  const container = document.getElementById("container");
+
+  let sequence = [];
+  let playerSequence = [];
+  let round = 0;
+  let acceptingClicks = false;
+  let bestScore = Number(localStorage.getItem("decifraTomBestScore")) || 0;
+  bestValueEl.textContent = bestScore;
+
+  let speedMs = 600; // definido pela dificuldade
+
+  // ---------- Áudio ----------
+  let audioCtx = null;
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+  }
+
+  const colorFrequencies = { 0: 330, 1: 440, 2: 550, 3: 660 };
+  const colorWaveTypes  = { 0: "sine", 1: "square", 2: "triangle", 3: "sawtooth" };
+
+  function playTone(frequency, duration = 200, type = "sine") {
+    if (!audioCtx) return;
+
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    gainNode.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(
+      0.4,
+      audioCtx.currentTime + 0.01
+    );
+    gainNode.gain.exponentialRampToValueAtTime(
+      0.0001,
+      audioCtx.currentTime + duration / 1000
+    );
+
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime + duration / 1000);
+  }
+
+  function playColorSound(colorIndex) {
+    initAudio();
+    const freq = colorFrequencies[colorIndex];
+    const wave = colorWaveTypes[colorIndex] || "sine";
+    playTone(freq, 250, wave);
+  }
+
+  function playErrorSound() {
+    initAudio();
+    playTone(150, 400, "square");
+  }
+
+  // ---------- UI ----------
+  function updateRoundAndScore() {
+    roundValueEl.textContent = round;
+    const currentScore = Math.max(0, round - 1);
+    scoreValueEl.textContent = currentScore;
+  }
+
+  function updateBestScore() {
+    const score = Math.max(0, round - 1);
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem("decifraTomBestScore", bestScore);
+      bestValueEl.textContent = bestScore;
+      messageText.textContent = "Novo recorde! 🎉";
+    }
+  }
+
+  // ---------- Lógica do jogo ----------
+  function startGameInternal() {
+    initAudio();
+    sequence = [];
+    playerSequence = [];
+    round = 0;
+    updateRoundAndScore();
+    messageText.textContent = "Observe a sequência...";
+    container.classList.remove("shake", "flash-error");
+    startBtn.disabled = true;
+    nextRound();
+  }
+
+  function nextRound() {
+    round++;
+    updateRoundAndScore();
+    playerSequence = [];
+    const newColor = Math.floor(Math.random() * 4);
+    sequence.push(newColor);
+    playSequence();
+  }
+
+  function playSequence() {
+    acceptingClicks = false;
+    let i = 0;
+    const total = sequence.length;
+
+    const activeTime = speedMs * 0.55;
+    const restTime = speedMs - activeTime;
+
+    const interval = setInterval(() => {
+      const color = sequence[i];
+      const btn = buttons[color];
+
+      messageText.textContent = "Memorize: passo " + (i + 1) + " de " + total;
+
+      btn.classList.add("active");
+      playColorSound(color);
+
+      setTimeout(() => btn.classList.remove("active"), activeTime - 40);
+
+      i++;
+      if (i >= sequence.length) {
+        clearInterval(interval);
+        setTimeout(() => {
+          acceptingClicks = true;
+          messageText.textContent = "Sua vez!";
+        }, restTime + 120);
+      }
+    }, speedMs);
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!acceptingClicks) return;
+      initAudio();
+
+      const color = Number(btn.dataset.color);
+      playerSequence.push(color);
+
+      btn.classList.add("active");
+      playColorSound(color);
+      setTimeout(() => btn.classList.remove("active"), 160);
+
+      checkMove();
+    });
+  });
+
+  function checkMove() {
+    const index = playerSequence.length - 1;
+
+    if (playerSequence[index] !== sequence[index]) {
+      gameOver();
+      return;
+    }
+
+    if (playerSequence.length === sequence.length) {
+      messageText.textContent = "Boa! Próxima rodada...";
+      setTimeout(nextRound, 900);
+    }
+  }
+
+  function gameOver() {
+    acceptingClicks = false;
+    playErrorSound();
+    container.classList.add("shake", "flash-error");
+
+    updateBestScore();
+    const finalScore = Math.max(0, round - 1);
+
+    messageText.textContent =
+      "Errou! Pontuação: " + finalScore +
+      '. Toque em “Começar” para tentar de novo.';
+
+    startBtn.disabled = false;
+    setTimeout(() => container.classList.remove("shake", "flash-error"), 800);
+  }
+
+  // ---------- TELINHA DE DIFICULDADE ----------
+  const difficultyOverlay = document.getElementById("difficulty-overlay");
+  const diffChoices = document.querySelectorAll(".diff-choice");
+  const cancelDifficulty = document.getElementById("cancelDifficulty");
+
+  startBtn.addEventListener("click", () => {
+    difficultyOverlay.classList.remove("hidden");
+    messageText.textContent = "Escolha a dificuldade para começar.";
+  });
+
+  diffChoices.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const chosenSpeed = Number(btn.dataset.speed) || 600;
+      speedMs = chosenSpeed;
+      difficultyOverlay.classList.add("hidden");
+      startGameInternal();
+    });
+  });
+
+  cancelDifficulty.addEventListener("click", () => {
+    difficultyOverlay.classList.add("hidden");
+    messageText.textContent = "Toque em “Começar”";
+  });
+
+  // ---------- MENU ----------
+  const menuBtn = document.getElementById("menuBtn");
+  const menuContainer = document.getElementById("menu-container");
+
+  menuBtn.addEventListener("click", () => {
+    menuContainer.classList.toggle("hidden");
+  });
+
+  menuContainer.addEventListener("click", (e) => {
+    if (e.target === menuContainer) {
+      menuContainer.classList.add("hidden");
+    }
+  });
+</script>
+
+</body>
+</html>
